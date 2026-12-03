@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение почты{% endblock %}
+
+{% block content %}
+<section class="verify">
+  <div class="verify__card">
+    <div class="verify__mail"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg></div>
+    <h1>Введите код из письма</h1>
+    <p class="auth__lead">Мы отправили 6-значный код на вашу почту. Он нужен, чтобы подтвердить email.</p>
+
+    <form method="post" data-loading data-otp>
+      {% csrf_token %}
+      {# Шесть ячеек показываются только при включённом JS и собираются в одно поле code #}
+      <div class="otp" role="group" aria-label="Код подтверждения">
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Цифра 1" autofocus>
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Цифра 2">
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Цифра 3">
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Цифра 4">
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Цифра 5">
+        <input class="otp__cell" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Цифра 6">
+      </div>
+      <input type="hidden" name="code" data-otp-value>
+      <noscript>
+        <div class="verify__noscript"><input type="text" name="code" inputmode="numeric" maxlength="6" aria-label="Код из письма" placeholder="••••••"></div>
+      </noscript>
+      <button type="submit" class="btn btn--primary btn--block">Подтвердить</button>
+    </form>
+
+    <div class="verify__resend">
+      Письмо не пришло?
+      <form method="post" action="{% url 'resend_code' user_id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-text">Отправить код ещё раз</button>
+      </form>
+    </div>
+    <p class="auth__alt"><a class="link" href="{% url 'login' %}">Вернуться ко входу</a></p>
+  </div>
+</section>
+{% endblock %}

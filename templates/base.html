@@ -1,0 +1,143 @@
+{% load static role_tags %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Поиск лекарств{% endblock %} — medradar</title>
+  <meta name="description" content="medradar — найдите нужное лекарство в аптеках вашего города, сравните цены и забронируйте.">
+  <meta name="theme-color" content="#0A1F27">
+  {# Тема и флаг «JS включён» ставим до отрисовки страницы, чтобы не было мигания #}
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      try {
+        var t = localStorage.getItem('medradar-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{% static 'fonts/onest-cyrillic-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/unbounded-cyrillic-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "partials/icons.html" %}
+  <a class="skip-link" href="#main">К содержимому</a>
+
+  {% user_role user as role %}
+  {% with current=request.resolver_match.url_name %}
+  <header class="site-header" id="site-header">
+    <div class="container site-header__row">
+      <a class="brand" href="{% url 'search' %}" aria-label="medradar — на главную">
+        <svg class="brand__mark" aria-hidden="true"><use href="#logo"/></svg>
+        <span>medradar</span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основная навигация">
+        <a href="{% url 'search' %}"{% if current == 'search' or current == 'home' or current == 'medicine_detail' %} aria-current="page"{% endif %}>Поиск</a>
+
+        {# Пункты меню зависят от роли #}
+        {% if role == 'customer' %}
+          <a href="{% url 'reservations:my_reservations' %}"{% if current == 'my_reservations' %} aria-current="page"{% endif %}>Мои брони</a>
+        {% elif role == 'pharmacist' %}
+          {% with pharmacy=user.pharmacy.all|first %}
+          {% if pharmacy %}
+            <a href="{% url 'pharmacies:pharmacy_home' %}"{% if current == 'pharmacy_home' or current == 'edit_pharmacy' %} aria-current="page"{% endif %}>Моя аптека</a>
+            {% if pharmacy.is_verified %}
+              <a href="{% url 'pharmacies:stock_list' %}"{% if current == 'stock_list' or current == 'add_stock' or current == 'edit_stock' %} aria-current="page"{% endif %}>Остатки</a>
+              <a href="{% url 'reservations:incoming_reservations' %}"{% if current == 'incoming_reservations' %} aria-current="page"{% endif %}>Брони</a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'pharmacies:create_pharmacy' %}"{% if current == 'create_pharmacy' %} aria-current="page"{% endif %}>Создать аптеку</a>
+          {% endif %}
+          {% endwith %}
+        {% elif role == 'manager' %}
+          <a href="{% url 'panel:dashboard' %}"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Панель</a>
+          <a href="{% url 'panel:medicine_list' %}"{% if current == 'medicine_list' or current == 'medicine_add' or current == 'medicine_edit' %} aria-current="page"{% endif %}>Лекарства</a>
+          <a href="{% url 'panel:pharmacy_list' %}"{% if current == 'pharmacy_list' %} aria-current="page"{% endif %}>Аптеки</a>
+        {% elif role == 'admin' %}
+          <a href="{% url 'admin:index' %}">Админка</a>
+        {% elif user.is_authenticated %}
+          <a href="{% url 'choose_role' %}"{% if current == 'choose_role' %} aria-current="page"{% endif %}>Выбрать роль</a>
+        {% endif %}
+
+        {% if not user.is_authenticated %}
+          <div class="nav__auth">
+            <a class="btn btn--ghost" href="{% url 'login' %}">Войти</a>
+            <a class="btn btn--primary" href="{% url 'register' %}">Регистрация</a>
+          </div>
+        {% endif %}
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" data-theme-toggle aria-label="Переключить тему оформления">
+          <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+
+        {% if user.is_authenticated %}
+          <div class="user-chip">
+            <a class="user-chip__link" href="{% url 'profile' %}" aria-label="Мой профиль">
+              <span class="user-chip__avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+              <span class="user-chip__text">
+                <span class="user-chip__name">{{ user.username }}</span>
+                <span class="user-chip__role">{{ role|role_label }}</span>
+              </span>
+            </a>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="icon-btn" aria-label="Выйти из аккаунта" title="Выйти">
+                <svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <a class="btn btn--ghost btn--sm actions__auth" href="{% url 'login' %}">Войти</a>
+          <a class="btn btn--primary btn--sm actions__auth" href="{% url 'register' %}">Регистрация</a>
+        {% endif %}
+
+        <button type="button" class="icon-btn burger" data-nav-toggle aria-label="Открыть меню" aria-expanded="false" aria-controls="nav">
+          <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  {% endwith %}
+
+  {# Уведомления Django (messages) показываются всплывающими плашками #}
+  {% if messages %}
+    <div class="toasts" aria-live="polite">
+      {% for message in messages %}
+        <div class="toast toast--{{ message.level_tag }}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">
+          <svg class="ic" aria-hidden="true"><use href="#i-{% if message.level_tag == 'success' %}check{% elif message.level_tag == 'error' or message.level_tag == 'warning' %}alert{% else %}info{% endif %}"/></svg>
+          <div class="toast__text">{{ message }}</div>
+          <button type="button" class="toast__close" data-toast-close aria-label="Закрыть уведомление"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <span class="toast__bar"></span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__row">
+      <p class="disclaimer">
+        <svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>
+        Сервис не даёт медицинских советов. Наличие и цену уточняйте в аптеке.
+      </p>
+      <p class="copy">© {% now "Y" %} medradar</p>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/main.js' %}" defer></script>
+  <script src="{% static 'js/extra.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Входящие брони{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <h1>Входящие брони</h1>
+    <p>Подтверждение брони уменьшает остаток на забронированное количество. Если лекарства нет, отклоните бронь.</p>
+  </header>
+
+  <nav class="filter-chips" aria-label="Фильтр по статусу">
+    <a class="chip{% if not selected_status %} is-active{% endif %}" href="{% url 'reservations:incoming_reservations' %}">Все</a>
+    <a class="chip{% if selected_status == 'pending' %} is-active{% endif %}" href="?status=pending">Ожидают</a>
+    <a class="chip{% if selected_status == 'confirmed' %} is-active{% endif %}" href="?status=confirmed">Подтверждены</a>
+    <a class="chip{% if selected_status == 'picked_up' %} is-active{% endif %}" href="?status=picked_up">Выданы</a>
+    <a class="chip{% if selected_status == 'cancelled' %} is-active{% endif %}" href="?status=cancelled">Отменены</a>
+    <a class="chip{% if selected_status == 'rejected' %} is-active{% endif %}" href="?status=rejected">Отклонены</a>
+  </nav>
+
+  {% if reservations %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Бронь</th><th>Покупатель</th><th>Лекарство</th><th class="num">Количество</th><th class="num">Сумма, TJS</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for r in reservations %}
+            <tr{% if r.status == 'pending' %} class="is-wait"{% endif %}>
+              <td class="cell-title"><strong>№{{ r.id }}</strong><small>{{ r.created_at|date:"d.m.Y H:i" }}</small></td>
+              <td data-label="Покупатель">{{ r.customer__username }}</td>
+              <td data-label="Лекарство">{{ r.stock__medicine__name }} {{ r.stock__medicine__dosage }}<small>{{ r.stock__medicine__form|form_label }}</small></td>
+              <td class="num" data-label="Количество">{{ r.quantity }} шт.</td>
+              <td class="num" data-label="Сумма">{{ r.price_snapshot|mul:r.quantity }}</td>
+              <td data-label="Статус"><span class="badge {{ r.status|status_badge }}">{{ r.status|status_label }}</span></td>
+              <td class="cell-actions">
+                <div class="actions">
+                  {% if r.status == 'pending' %}
+                    <form method="post" action="{% url 'reservations:reservation_action' r.id 'confirm' %}">
+                      {% csrf_token %}<button type="submit" class="btn btn--primary btn--sm">Подтвердить</button>
+                    </form>
+                    <form method="post" action="{% url 'reservations:reservation_action' r.id 'reject' %}" data-confirm="Отклонить бронь №{{ r.id }}?">
+                      {% csrf_token %}<button type="submit" class="btn btn--danger btn--sm">Отклонить</button>
+                    </form>
+                  {% elif r.status == 'confirmed' %}
+                    <form method="post" action="{% url 'reservations:reservation_action' r.id 'picked_up' %}">
+                      {% csrf_token %}<button type="submit" class="btn btn--primary btn--sm">Отметить выданной</button>
+                    </form>
+                    <form method="post" action="{% url 'reservations:reservation_action' r.id 'cancel' %}" data-confirm="Отменить бронь №{{ r.id }}? Остаток вернётся в аптеку.">
+                      {% csrf_token %}<button type="submit" class="btn btn--danger btn--sm">Отменить</button>
+                    </form>
+                  {% else %}
+                    <span class="hint">Закрыта</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
+      {% if selected_status %}
+        <h2>Нет броней с таким статусом</h2>
+        <a class="btn btn--ghost" href="{% url 'reservations:incoming_reservations' %}">Показать все</a>
+      {% else %}
+        <h2>Броней пока нет</h2>
+        <p>Когда покупатель забронирует лекарство из вашей аптеки, бронь появится здесь.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div style="height:72px"></div>
+</div>
+{% endblock %}

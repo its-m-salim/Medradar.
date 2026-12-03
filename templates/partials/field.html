@@ -1,0 +1,26 @@
+{% comment %} Одно поле формы с иконкой, ошибками и подсказкой.
+   Использование: {% include "partials/field.html" with field=form.username icon="user" label="Имя" %} (label необязателен) 
+{% endcomment %}
+<div class="field{% if icon %} field--icon{% endif %}{% if field.errors %} has-error{% endif %}{% if field.field.widget.input_type == 'select' %} field--select{% endif %}{% if field.field.widget.input_type == 'password' %} field--password{% endif %}">
+  <label for="{{ field.id_for_label }}">{% if label %}{{ label }}{% else %}{{ field.label }}{% endif %}</label>
+  <div class="field__control">
+    {% if icon %}<svg class="ic" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>{% endif %}
+    {{ field }}
+    {% if field.field.widget.input_type == 'password' %}
+      <button type="button" class="field__eye" data-toggle-password aria-label="Показать пароль">
+        <svg class="ic ic-eye" aria-hidden="true"><use href="#i-eye"/></svg>
+        <svg class="ic ic-eyeoff" aria-hidden="true"><use href="#i-eye-off"/></svg>
+      </button>
+    {% endif %}
+  </div>
+  {% for error in field.errors %}
+    <p class="field__error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ error }}</span></p>
+  {% endfor %}
+  {% if field.help_text %}
+    {% if "<ul" in field.help_text %}
+      <details class="field__help"><summary>Требования к паролю</summary>{{ field.help_text }}</details>
+    {% else %}
+      <div class="field__help">{{ field.help_text }}</div>
+    {% endif %}
+  {% endif %}
+</div>

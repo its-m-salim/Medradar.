@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load l10n ui_tags %}
+{% block title %}Мои брони{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <h1>Мои брони</h1>
+    <p>Аптека подтверждает бронь, после этого заберите лекарство и оплатите на месте. Одновременно можно держать не больше 3 активных броней.</p>
+  </header>
+
+  <nav class="filter-chips" aria-label="Фильтр по статусу">
+    <a class="chip{% if not selected_status %} is-active{% endif %}" href="{% url 'reservations:my_reservations' %}">Все</a>
+    <a class="chip{% if selected_status == 'pending' %} is-active{% endif %}" href="?status=pending">Ожидают</a>
+    <a class="chip{% if selected_status == 'confirmed' %} is-active{% endif %}" href="?status=confirmed">Подтверждены</a>
+    <a class="chip{% if selected_status == 'picked_up' %} is-active{% endif %}" href="?status=picked_up">Получены</a>
+    <a class="chip{% if selected_status == 'cancelled' %} is-active{% endif %}" href="?status=cancelled">Отменены</a>
+    <a class="chip{% if selected_status == 'rejected' %} is-active{% endif %}" href="?status=rejected">Отклонены</a>
+  </nav>
+
+  {% if reservations %}
+    <ul class="rlist">
+      {% for r in reservations %}
+        <li class="rcard">
+          <div>
+            <h3>
+              <a href="{% url 'medicine_detail' r.stock.medicine_id %}">{{ r.stock.medicine.name }} {{ r.stock.medicine.dosage }}</a>
+              <span class="badge {{ r.status|status_badge }}">{{ r.get_status_display }}</span>
+            </h3>
+            <ul class="meta-list">
+              <li><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg>{{ r.stock.pharmacy.name }}, {{ r.stock.pharmacy.city }}</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>{{ r.stock.pharmacy.address }}</li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:{{ r.stock.pharmacy.phone }}">{{ r.stock.pharmacy.phone }}</a></li>
+              <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>{{ r.stock.pharmacy.working_hours }}</li>
+              {% if r.stock.pharmacy.latitude is not None %}
+                <li><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><a href="https://www.openstreetmap.org/?mlat={{ r.stock.pharmacy.latitude|unlocalize }}&amp;mlon={{ r.stock.pharmacy.longitude|unlocalize }}#map=16/{{ r.stock.pharmacy.latitude|unlocalize }}/{{ r.stock.pharmacy.longitude|unlocalize }}" target="_blank" rel="noopener">Открыть на карте</a></li>
+              {% endif %}
+            </ul>
+            {% if r.status == 'pending' %}
+              <p class="hint">Ждём подтверждения аптеки.</p>
+            {% elif r.status == 'confirmed' %}
+              <p class="hint">Бронь подтверждена: лекарство отложено для вас, оплата при получении.</p>
+            {% endif %}
+            {% if r.stock.medicine.needs_prescription and r.status == 'pending' or r.stock.medicine.needs_prescription and r.status == 'confirmed' %}
+              <p class="note note--rx" style="margin-top:10px"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>При получении нужен рецепт.</p>
+            {% endif %}
+          </div>
+
+          <div class="rcard__side">
+            <p class="stock__price">{{ r.price_snapshot|mul:r.quantity }} <small>TJS</small></p>
+            <p class="stock__qty">{{ r.quantity }} шт. по {{ r.price_snapshot }} TJS</p>
+            <p class="hint">Создана {{ r.created_at|date:"d.m.Y H:i" }}</p>
+            {% if r.status == 'pending' or r.status == 'confirmed' %}
+              <form method="post" action="{% url 'reservations:cancel_my_reservation' r.pk %}" data-confirm="Отменить бронь?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--danger btn--sm">Отменить бронь</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
+      {% if selected_status %}
+        <h2>Нет броней с таким статусом</h2>
+        <a class="btn btn--ghost" href="{% url 'reservations:my_reservations' %}">Показать все</a>
+      {% else %}
+        <h2>У вас пока нет броней</h2>
+        <p>Найдите лекарство, выберите аптеку и нажмите «Забронировать».</p>
+        <a class="btn btn--primary" href="{% url 'search' %}">К поиску</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div style="height:72px"></div>
+</div>
+{% endblock %}

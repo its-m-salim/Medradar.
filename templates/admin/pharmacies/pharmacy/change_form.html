@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+
+{# дальше моя работа #}
+{% block object-tools-items %}
+  {{ block.super }}
+  {% if original and perms.pharmacies.change_pharmacy %}
+    <li>
+      <form method="post" action="{% url 'admin:pharmacies_pharmacy_toggle_verified' original.pk %}" class="medradar-toggle-form">
+        {% csrf_token %}
+        <button type="submit" class="medradar-toggle-button{% if original.is_verified %} is-on{% endif %}">
+          <span class="medradar-toggle-track" aria-hidden="true"><span></span></span>
+          {% if original.is_verified %}Снять подтверждение{% else %}Подтвердить аптеку{% endif %}
+        </button>
+      </form>
+    </li>
+  {% endif %}
+{% endblock %}

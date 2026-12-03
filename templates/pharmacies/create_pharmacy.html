@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{% if pharmacy %}Данные аптеки{% else %}Профиль аптеки{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    {% if pharmacy %}
+      <h1>Данные вашей аптеки</h1>
+      <p>Изменения увидят покупатели. Подтверждение администратора сохраняется.</p>
+    {% else %}
+      <h1>Профиль вашей аптеки</h1>
+      <p>Заполните данные, их увидят покупатели. После создания аптеку проверит администратор — только после этого она появится в поиске.</p>
+    {% endif %}
+  </header>
+
+  <div class="create__grid">
+    {# enctype нужен для загрузки логотипа #}
+    <form method="post" enctype="multipart/form-data" novalidate data-loading data-pharmacy-form>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="form-error" role="alert">
+          <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+      {% endif %}
+
+      <fieldset class="group">
+        <legend>Основное</legend>
+        {% include "partials/field.html" with field=form.name icon="store" label="Название аптеки" %}
+        {% include "partials/field.html" with field=form.city icon="building" label="Город" %}
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Контакты и режим работы</legend>
+        {% include "partials/field.html" with field=form.address icon="pin" label="Адрес" %}
+        {% include "partials/field.html" with field=form.phone icon="phone" label="Телефон" %}
+        {% include "partials/field.html" with field=form.working_hours icon="clock" label="Часы работы" %}
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Местоположение на радаре</legend>
+        <p class="group__hint">По координатам покупатели увидят расстояние до аптеки, а аптека появится на радаре. Можно пропустить и добавить позже.</p>
+        <div class="geo">
+          <button type="button" class="btn btn--ghost btn--sm" data-geo-fill>
+            <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Определить местоположение
+          </button>
+          <p class="geo__status" data-geo-status aria-live="polite">Лучше нажимать на телефоне, прямо в аптеке: так точнее.</p>
+        </div>
+        <div class="field-row">
+          {% include "partials/field.html" with field=form.latitude label="Широта" %}
+          {% include "partials/field.html" with field=form.longitude label="Долгота" %}
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Об аптеке</legend>
+        {% include "partials/field.html" with field=form.about label="Описание (по желанию)" %}
+
+        <div class="field{% if form.logo.errors %} has-error{% endif %}">
+          <label for="{{ form.logo.id_for_label }}">Логотип (по желанию)</label>
+          <div class="drop" data-drop>
+            {# Поле файла выведено вручную, чтобы в режиме правки не появлялись «Сейчас: …» и «Очистить» #}
+            <input type="file" name="{{ form.logo.html_name }}" id="{{ form.logo.id_for_label }}" accept="image/*">
+            <span class="drop__icon">
+              <svg class="ic" aria-hidden="true" data-drop-default{% if pharmacy.logo %} hidden{% endif %}><use href="#i-upload"/></svg>
+              <img data-drop-img alt=""{% if pharmacy.logo %} src="{{ pharmacy.logo.url }}"{% else %} hidden{% endif %}>
+            </span>
+            <span class="drop__text">
+              <strong data-drop-title>{% if pharmacy.logo %}Логотип загружен{% else %}Загрузите логотип{% endif %}</strong>
+              <span data-drop-sub>{% if pharmacy.logo %}Нажмите, чтобы заменить.{% else %}Перетащите файл сюда или нажмите. Лучше квадратный PNG или JPG до 2 МБ.{% endif %}</span>
+            </span>
+          </div>
+          {% for error in form.logo.errors %}
+            <p class="field__error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ error }}</span></p>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">{% if pharmacy %}Сохранить{% else %}Создать аптеку{% endif %}</button>
+        {% if pharmacy %}<a class="btn btn--ghost" href="{% url 'pharmacies:pharmacy_home' %}">Отмена</a>{% endif %}
+      </div>
+    </form>
+
+    {# Живой предпросмотр: обновляется по мере ввода (см. main.js) #}
+    <aside class="preview" aria-label="Предпросмотр карточки аптеки">
+      <h2 class="preview__title">Так аптеку увидят покупатели</h2>
+      <div class="pcard" data-preview>
+        <div class="pcard__top">
+          <div class="pcard__logo">
+            <svg class="ic" aria-hidden="true" data-pv-default{% if pharmacy.logo %} hidden{% endif %}><use href="#i-cross"/></svg>
+            <span data-pv-letter hidden></span>
+            <img data-pv-img alt=""{% if pharmacy.logo %} src="{{ pharmacy.logo.url }}"{% else %} hidden{% endif %}>
+          </div>
+          <div>
+            <h3 class="is-empty" data-pv="name" data-empty="Название аптеки">Название аптеки</h3>
+            <p class="pcard__city"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><span class="is-empty" data-pv="city" data-empty="Город">Город</span></p>
+          </div>
+        </div>
+        <ul class="pcard__list">
+          <li><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span class="is-empty" data-pv="address" data-empty="Адрес аптеки">Адрес аптеки</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span class="is-empty" data-pv="phone" data-empty="Телефон">Телефон</span></li>
+          <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span class="is-empty" data-pv="working_hours" data-empty="Часы работы">Часы работы</span></li>
+        </ul>
+        <p class="pcard__about is-empty" data-pv="about" data-empty=""></p>
+        {% if pharmacy.is_verified %}
+          <span class="badge badge--ok">Подтверждена</span>
+        {% else %}
+          <span class="badge badge--wait"><span class="dot"></span>Ожидает подтверждения</span>
+        {% endif %}
+      </div>
+      <p class="preview__note">{% if pharmacy.is_verified %}Аптека уже в поиске.{% else %}Сначала профиль видите только вы. В поиске аптека появится после подтверждения администратором.{% endif %}</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

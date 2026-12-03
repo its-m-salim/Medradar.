@@ -1,0 +1,8 @@
+{% load ui_tags %}{% comment %} Пагинация с сохранением параметров поиска. Параметр: page_obj {% endcomment %}
+{% if page_obj.has_other_pages %}
+  <nav class="pager" aria-label="Страницы">
+    {% if page_obj.has_previous %}<a class="btn btn--ghost btn--sm" href="{% page_url page_obj.previous_page_number %}">Назад</a>{% endif %}
+    <span class="pager__info">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn--ghost btn--sm" href="{% page_url page_obj.next_page_number %}">Дальше</a>{% endif %}
+  </nav>
+{% endif %}

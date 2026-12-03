@@ -1,0 +1,33 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ошибка сервера — medradar</title>
+  {# Эта страница не наследует base.html: при ошибке 500 контекст (user, request) недоступен #}
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('medradar-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+</head>
+<body>
+  <main id="main">
+    <section class="container lost">
+      {% include "partials/radar.html" with size="sm" empty=1 %}
+      <p class="lost__code">500</p>
+      <h1>Что-то пошло не так</h1>
+      <p>На сервере произошла ошибка. Мы уже знаем о ней. Попробуйте обновить страницу или вернуться к поиску лекарств.</p>
+      <div class="lost__actions">
+        <a class="btn btn--primary" href="/">К поиску</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

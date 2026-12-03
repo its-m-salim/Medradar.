@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Нет доступа{% endblock %}
+
+{% block content %}
+<section class="container lost">
+  {% include "partials/radar.html" with size="sm" empty=1 %}
+  <p class="lost__code">403</p>
+  <h1>Нет доступа</h1>
+  <p>Эта страница доступна другой роли. Если вы вошли не тем аккаунтом, выйдите и войдите заново.</p>
+  <div class="lost__actions">
+    <a class="btn btn--primary" href="{% url 'search' %}">К поиску</a>
+    {% if not user.is_authenticated %}<a class="btn btn--ghost" href="{% url 'login' %}">Войти</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

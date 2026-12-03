@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Остатки и цены{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head page-head--row">
+    <div>
+      <h1>Остатки и цены</h1>
+      <p>{{ pharmacy.name }}. Покупатели видят эти цены и количество. Если ничего не изменилось, нажмите «Подтвердить актуальность»: дата обновления станет свежей.</p>
+    </div>
+    <a class="btn btn--primary" href="{% url 'pharmacies:add_stock' %}">Добавить лекарство</a>
+  </header>
+
+  {% if stocks %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Лекарство</th><th class="num">Цена, TJS</th><th class="num">Остаток</th><th>Данные</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for s in stocks %}
+            <tr>
+              <td class="cell-title">
+                <strong>{{ s.medicine.name }} {{ s.medicine.dosage }}</strong>
+                <small>{{ s.medicine.get_form_display }}, {{ s.medicine.active_substance }}</small>
+              </td>
+              <td class="num" data-label="Цена">{{ s.price }}</td>
+              <td class="num" data-label="Остаток">{% if s.quantity %}{{ s.quantity }} шт.{% else %}<span class="badge badge--off">Нет в наличии</span>{% endif %}</td>
+              <td data-label="Данные">
+                {% if s.updated_at|is_stale %}
+                  <span class="badge badge--wait"><span class="dot"></span>Давно не обновлялось</span>
+                {% else %}
+                  <span class="hint">Обновлено {{ s.updated_at|timesince }} назад</span>
+                {% endif %}
+              </td>
+              <td class="cell-actions">
+                <div class="actions">
+                  <form method="post" action="{% url 'pharmacies:refresh_stock' s.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--ghost btn--sm">Подтвердить актуальность</button>
+                  </form>
+                  <a class="btn btn--ghost btn--sm" href="{% url 'pharmacies:edit_stock' s.pk %}">Изменить</a>
+                  <form method="post" action="{% url 'pharmacies:delete_stock' s.pk %}" data-confirm="Удалить позицию «{{ s.medicine.name }}»? Если по ней есть брони, остаток будет обнулён, а позиция сохранится.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Удалить</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>
+      <h2>Остатков пока нет</h2>
+      <p>Добавьте первое лекарство из справочника: выберите его, укажите цену и количество.</p>
+      <a class="btn btn--primary" href="{% url 'pharmacies:add_stock' %}">Добавить лекарство</a>
+    </div>
+  {% endif %}
+  <div style="height:72px"></div>
+</div>
+{% endblock %}

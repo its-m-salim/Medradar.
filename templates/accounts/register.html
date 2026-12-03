@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<section class="auth">
+  {% include "partials/auth_aside.html" with title="Найдите лекарство без обзвона аптек" text="Создайте аккаунт за минуту. На почту придёт код подтверждения." %}
+
+  <div class="auth__main">
+    <div class="auth__card">
+      <h1>Создать аккаунт</h1>
+      <p class="auth__lead">Роль — покупатель или фармацевт — вы выберете после подтверждения почты.</p>
+
+      <form method="post" novalidate data-loading>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">
+            <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+            <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+          </div>
+        {% endif %}
+
+        {% include "partials/field.html" with field=form.username icon="user" %}
+        {% include "partials/field.html" with field=form.email icon="mail" %}
+        {% include "partials/field.html" with field=form.password1 icon="lock" %}
+
+        {# Индикатор надёжности пароля: его заполняет main.js #}
+        <div class="meter" data-meter-for="{{ form.password1.id_for_label }}" data-level="0"><i></i><i></i><i></i><i></i></div>
+        <p class="meter-text" data-meter-text aria-live="polite"></p>
+
+        {% include "partials/field.html" with field=form.password2 icon="lock" %}
+        <p class="live-note" data-match-note data-pw1="{{ form.password1.id_for_label }}" data-pw2="{{ form.password2.id_for_label }}" aria-live="polite"></p>
+
+        <button type="submit" class="btn btn--primary btn--block">Зарегистрироваться</button>
+      </form>
+
+      <p class="auth__alt">Уже есть аккаунт? <a class="link" href="{% url 'login' %}">Войти</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

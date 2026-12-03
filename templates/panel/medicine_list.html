@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Лекарства — панель{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head page-head--row">
+    <div>
+      <h1>Справочник лекарств</h1>
+      <p>Фармацевты выбирают лекарства из этого списка при добавлении остатков.</p>
+    </div>
+    <a class="btn btn--primary" href="{% url 'panel:medicine_add' %}">Добавить лекарство</a>
+  </header>
+  {% include "panel/_tabs.html" %}
+
+  <form method="get" role="search" style="margin-bottom:20px;max-width:560px">
+    <div class="searchbar">
+      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" name="q" value="{{ query }}" maxlength="150" placeholder="Название или действующее вещество" aria-label="Поиск по справочнику" autocomplete="off">
+      <button type="submit" class="btn btn--primary">Найти</button>
+    </div>
+  </form>
+
+  {% if medicines %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Лекарство</th><th>Действующее вещество</th><th>Форма</th><th>Рецепт</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for m in medicines %}
+            <tr>
+              <td class="cell-title">
+                <div class="cell-main">
+                  <div class="thumb">{% if m.image %}<img src="{{ m.image.url }}" alt="" loading="lazy">{% else %}<svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>{% endif %}</div>
+                  <div><strong>{{ m.name }} {{ m.dosage }}</strong>{% if m.manufacturer %}<small>{{ m.manufacturer }}</small>{% endif %}</div>
+                </div>
+              </td>
+              <td data-label="Вещество">{{ m.active_substance }}</td>
+              <td data-label="Форма">{{ m.get_form_display }}</td>
+              <td data-label="Рецепт">{% if m.needs_prescription %}<span class="badge badge--rx">По рецепту</span>{% else %}<span class="hint">Без рецепта</span>{% endif %}</td>
+              <td class="cell-actions">
+                <div class="actions">
+                  <a class="btn btn--ghost btn--sm" href="{% url 'panel:medicine_edit' m.pk %}">Изменить</a>
+                  <form method="post" action="{% url 'panel:medicine_delete' m.pk %}" data-confirm="Удалить «{{ m.name }} {{ m.dosage }}» из справочника?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Удалить</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>
+      {% if query %}
+        <h2>Ничего не найдено</h2>
+        <p>В справочнике нет лекарств по запросу «{{ query }}».</p>
+        <a class="btn btn--ghost" href="{% url 'panel:medicine_list' %}">Сбросить поиск</a>
+      {% else %}
+        <h2>Справочник пуст</h2>
+        <p>Добавьте первое лекарство, и фармацевты смогут выставлять его в своих аптеках.</p>
+        <a class="btn btn--primary" href="{% url 'panel:medicine_add' %}">Добавить лекарство</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div style="height:72px"></div>
+</div>
+{% endblock %}

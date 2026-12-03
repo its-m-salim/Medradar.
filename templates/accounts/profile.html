@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load role_tags %}
+{% block title %}Профиль{% endblock %}
+
+{% block content %}
+{% user_role user as role %}
+<div class="narrow">
+  <header class="page-head">
+    <h1>Профиль</h1>
+    <p>Имя пользователя видят фармацевты в бронях. Почту и роль здесь изменить нельзя.</p>
+  </header>
+
+  <dl class="facts" style="margin-bottom:28px">
+    <div class="facts__row">
+      <dt><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Почта</dt>
+      <dd>{{ profile_user.email }}</dd>
+    </div>
+    <div class="facts__row">
+      <dt><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Роль</dt>
+      <dd>{{ role|role_label }}</dd>
+    </div>
+    <div class="facts__row">
+      <dt><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Регистрация</dt>
+      <dd>{{ profile_user.date_joined|date:"d.m.Y" }}</dd>
+    </div>
+  </dl>
+
+  <form method="post" novalidate data-loading class="panel">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-error" role="alert">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+    {% endif %}
+    {% include "partials/field.html" with field=form.username icon="user" %}
+    {% include "partials/field.html" with field=form.first_name icon="user" %}
+    {% include "partials/field.html" with field=form.last_name icon="user" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary">Сохранить</button>
+      <a class="btn btn--ghost" href="{% url 'change_password' %}">Сменить пароль</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

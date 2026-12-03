@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block title %}Аптеки — панель{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <h1>Аптеки</h1>
+    <p>Неподтверждённые стоят первыми. Проверьте адрес, телефон и отметку на карте и нажмите «Подтвердить»: после этого аптека и её остатки появятся в поиске.</p>
+  </header>
+  {% include "panel/_tabs.html" %}
+
+  {% if pharmacies %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Аптека</th><th>Адрес и телефон</th><th>Владелец</th><th>Создана</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in pharmacies %}
+            <tr{% if not p.is_verified %} class="is-wait"{% endif %}>
+              <td class="cell-title">
+                <strong>{{ p.name }}</strong>
+                <small>{{ p.city }}</small>
+              </td>
+              <td data-label="Контакты">
+                {{ p.address }}
+                <small>{{ p.phone }}, {{ p.working_hours }}</small>
+                {% if p.latitude is not None %}
+                  <small><a class="link" href="https://www.openstreetmap.org/?mlat={{ p.latitude|unlocalize }}&amp;mlon={{ p.longitude|unlocalize }}#map=16/{{ p.latitude|unlocalize }}/{{ p.longitude|unlocalize }}" target="_blank" rel="noopener">Открыть на карте</a></small>
+                {% else %}
+                  <small>Координат нет</small>
+                {% endif %}
+              </td>
+              <td data-label="Владелец">{{ p.owner.username }}</td>
+              <td data-label="Создана">{{ p.created_at|date:"d.m.Y" }}</td>
+              <td data-label="Статус">
+                {% if p.is_verified %}<span class="badge badge--ok">Подтверждена</span>{% else %}<span class="badge badge--wait"><span class="dot"></span>Ожидает</span>{% endif %}
+              </td>
+              <td class="cell-actions">
+                <div class="actions">
+                  {% if not p.is_verified %}
+                    <form method="post" action="{% url 'panel:verify_pharmacy' p.pk %}" data-confirm="Подтвердить аптеку «{{ p.name }}»? Она появится в поиске.">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn--primary btn--sm">Подтвердить</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-store"/></svg>
+      <h2>Аптек пока нет</h2>
+      <p>Когда фармацевт создаст профиль аптеки, он появится здесь на проверку.</p>
+    </div>
+  {% endif %}
+  <div style="height:72px"></div>
+</div>
+{% endblock %}

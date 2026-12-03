@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<section class="auth">
+  {% include "partials/auth_aside.html" with title="Радар лекарств вашего города" text="Войдите, чтобы искать лекарства и бронировать их в аптеках." %}
+
+  <div class="auth__main">
+    <div class="auth__card">
+      <h1>Вход в аккаунт</h1>
+      <p class="auth__lead">Введите имя пользователя и пароль.</p>
+
+      <form method="post" novalidate data-loading>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">
+            <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+            <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+          </div>
+        {% endif %}
+
+        {% include "partials/field.html" with field=form.username icon="user" %}
+        {% include "partials/field.html" with field=form.password icon="lock" %}
+
+        <button type="submit" class="btn btn--primary btn--block">Войти</button>
+      </form>
+
+      <p class="auth__alt"><a class="link" href="{% url 'password_reset' %}">Забыли пароль?</a></p>
+      <p class="auth__alt">Впервые здесь? <a class="link" href="{% url 'register' %}">Создать аккаунт</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

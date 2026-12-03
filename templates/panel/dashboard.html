@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Панель менеджера{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-head">
+    <h1>Панель менеджера</h1>
+    <p>Здесь вы подтверждаете аптеки и ведёте справочник лекарств.</p>
+  </header>
+  {% include "panel/_tabs.html" %}
+
+  <div class="stats">
+    <a class="stat{% if unverified_count %} stat--alert{% endif %}" href="{% url 'panel:pharmacy_list' %}">
+      <span class="stat__num">{{ unverified_count }}</span>
+      <span class="stat__label">{% if unverified_count %}Аптек ждут подтверждения{% else %}Все аптеки подтверждены{% endif %}</span>
+    </a>
+    <a class="stat" href="{% url 'panel:medicine_list' %}">
+      <span class="stat__num">{{ medicine_count }}</span>
+      <span class="stat__label">Лекарств в справочнике</span>
+    </a>
+  </div>
+
+  <div class="form-actions" style="margin:28px 0 72px">
+    <a class="btn btn--primary" href="{% url 'panel:medicine_add' %}">Добавить лекарство</a>
+    <a class="btn btn--ghost" href="{% url 'panel:pharmacy_list' %}">Проверить аптеки</a>
+  </div>
+</div>
+{% endblock %}

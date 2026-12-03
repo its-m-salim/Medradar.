@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Страница не найдена{% endblock %}
+
+{% block content %}
+<section class="container lost">
+  {% include "partials/radar.html" with size="sm" empty=1 %}
+  <p class="lost__code">404</p>
+  <h1>Здесь ничего нет</h1>
+  <p>Такой страницы нет или она переехала. Проверьте адрес или вернитесь к поиску лекарств.</p>
+  <div class="lost__actions">
+    <a class="btn btn--primary" href="{% url 'search' %}">К поиску</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{# дальше моя работа #}
+{% block title %}{{ title }} | medradar{% endblock %}
+{% block branding %}
+  <div class="medradar-admin-brand">
+    <a href="{% url 'admin:index' %}">medradar</a>
+    <span>Панель администратора</span>
+  </div>
+{% endblock %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+{% block nav-global %}{% endblock %}

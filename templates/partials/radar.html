@@ -1,0 +1,18 @@
+{% comment %} Радар: луч вращается, а метки аптек вспыхивают, когда луч проходит над ними.
+   Параметры: size="sm" — уменьшенная версия, empty=1 — без меток (для страниц ошибок),
+   live=1 — настоящий радар: метки рисует static/js/extra.js по координатам аптек.
+   Без live метки декоративные: --x/--y — позиция, --p — доля оборота (угол/360), когда вспыхнет.
+{% endcomment %}
+<div class="radar{% if size == 'sm' %} radar--sm{% endif %}{% if live %} radar--live{% endif %}" aria-hidden="true"{% if live %} data-radar{% endif %}>
+  <div class="radar__grid"></div>
+  <div class="radar__sweep"></div>
+  {% if not empty and not live %}
+    <span class="blip" style="--x:66%;--y:27%;--p:.097"></span>
+    <span class="blip" style="--x:87%;--y:57%;--p:.278"></span>
+    <span class="blip blip--sm" style="--x:57.5%;--y:71%;--p:.444"></span>
+    <span class="blip blip--stale" style="--x:30.5%;--y:78%;--p:.597"></span>
+    <span class="blip" style="--x:10.5%;--y:50%;--p:.75"></span>
+    <span class="blip blip--sm" style="--x:36.5%;--y:35%;--p:.883"></span>
+  {% endif %}
+  <div class="radar__core"></div>
+</div>

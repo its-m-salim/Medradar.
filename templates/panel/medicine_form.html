@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{% if medicine %}Изменить лекарство{% else %}Новое лекарство{% endif %}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <header class="page-head">
+    <h1>{% if medicine %}Изменить лекарство{% else %}Новое лекарство{% endif %}</h1>
+    <p>Название, форма и дозировка вместе не должны повторять уже добавленное лекарство. Фото до 2 МБ, одно на все аптеки.</p>
+  </header>
+
+  {# enctype нужен для загрузки фото #}
+  <form method="post" enctype="multipart/form-data" novalidate data-loading class="panel">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="form-error" role="alert">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+    {% endif %}
+
+    {% include "partials/field.html" with field=form.name icon="pill" label="Торговое название" %}
+    {% include "partials/field.html" with field=form.active_substance icon="text" label="Действующее вещество" %}
+    <div class="field-row">
+      {% include "partials/field.html" with field=form.form label="Форма выпуска" %}
+      {% include "partials/field.html" with field=form.dosage label="Дозировка" %}
+    </div>
+    {% include "partials/field.html" with field=form.manufacturer icon="building" label="Производитель" %}
+
+    <label class="check">{{ form.needs_prescription }} <span>Отпускается по рецепту</span></label>
+
+    <div class="field{% if form.image.errors %} has-error{% endif %}">
+      <label for="{{ form.image.id_for_label }}">Фото упаковки (по желанию)</label>
+      <div class="drop" data-file-preview>
+        {# Поле файла выведено вручную, чтобы не было «Сейчас: …» и «Очистить» #}
+        <input type="file" name="{{ form.image.html_name }}" id="{{ form.image.id_for_label }}" accept="image/*">
+        <span class="drop__icon">
+          <svg class="ic" aria-hidden="true" data-fp-icon{% if medicine.image %} hidden{% endif %}><use href="#i-upload"/></svg>
+          <img data-fp-img alt=""{% if medicine.image %} src="{{ medicine.image.url }}"{% else %} hidden{% endif %}>
+        </span>
+        <span class="drop__text">
+          <strong data-fp-title>{% if medicine.image %}Фото загружено{% else %}Загрузите фото{% endif %}</strong>
+          <span data-fp-sub data-default="{% if medicine.image %}Нажмите, чтобы заменить.{% else %}Перетащите файл сюда или нажмите. PNG или JPG до 2 МБ.{% endif %}">{% if medicine.image %}Нажмите, чтобы заменить.{% else %}Перетащите файл сюда или нажмите. PNG или JPG до 2 МБ.{% endif %}</span>
+        </span>
+      </div>
+      {% for error in form.image.errors %}
+        <p class="field__error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ error }}</span></p>
+      {% endfor %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary">Сохранить</button>
+      <a class="btn btn--ghost" href="{% url 'panel:medicine_list' %}">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{# Вкладки панели менеджера. Подключается в каждой странице панели #}
+{% with current=request.resolver_match.url_name %}
+<nav class="tabs" aria-label="Разделы панели">
+  <a href="{% url 'panel:dashboard' %}"{% if current == 'dashboard' %} aria-current="page"{% endif %}>Обзор</a>
+  <a href="{% url 'panel:medicine_list' %}"{% if current == 'medicine_list' or current == 'medicine_add' or current == 'medicine_edit' %} aria-current="page"{% endif %}>Лекарства</a>
+  <a href="{% url 'panel:pharmacy_list' %}"{% if current == 'pharmacy_list' %} aria-current="page"{% endif %}>Аптеки</a>
+</nav>
+{% endwith %}

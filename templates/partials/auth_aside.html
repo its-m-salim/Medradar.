@@ -1,0 +1,15 @@
+{% comment %} Тёмная панель с радаром слева на страницах входа и регистрации.
+   Параметры: title, text 
+{% endcomment %}
+<aside class="auth__screen">
+  <div>
+    <h2>{{ title }}</h2>
+    <p>{{ text }}</p>
+  </div>
+  <div class="auth__radar">{% include "partials/radar.html" with size="sm" %}</div>
+  <ul class="auth__facts">
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Цена и остаток в каждой аптеке</li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Дата обновления у каждой позиции</li>
+    <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Бронь подтверждает аптека, оплата при получении</li>
+  </ul>
+</aside>

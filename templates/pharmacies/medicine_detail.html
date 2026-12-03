@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load l10n role_tags ui_tags %}
+{% block title %}{{ medicine.name }} {{ medicine.dosage }}{% endblock %}
+
+{% block content %}
+{% user_role user as role %}
+<div class="container detail" data-radar-scope>
+  <p class="crumbs"><a class="link" href="{% url 'search' %}">← К поиску</a></p>
+
+  <header class="mhead">
+    <div class="mhead__img">
+      {% if medicine.image %}<img src="{{ medicine.image.url }}" alt="Упаковка: {{ medicine.name }}">{% else %}<svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>{% endif %}
+    </div>
+    <div>
+      <h1>{{ medicine.name }} <small>{{ medicine.dosage }}</small></h1>
+      <p class="mhead__sub">{{ medicine.active_substance }}, {{ medicine.get_form_display|lower }}{% if medicine.manufacturer %}. Производитель: {{ medicine.manufacturer }}{% endif %}</p>
+      {% if medicine.needs_prescription %}
+        <p class="note note--rx"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>При получении нужен рецепт.</p>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="detail__grid">
+    <section aria-labelledby="stocks-title">
+      <div class="stocks-head">
+        <h2 id="stocks-title">Где есть: {{ stocks|length }}</h2>
+        {# Кнопки сортировки появляются после определения местоположения #}
+        <div class="seg" data-radar-sort hidden role="group" aria-label="Порядок аптек">
+          <button type="button" data-sort="distance" aria-pressed="true">Рядом</button>
+          <button type="button" data-sort="price" aria-pressed="false">Дешевле</button>
+        </div>
+      </div>
+
+      {% if stocks %}
+        <ul class="stocks" data-radar-list>
+          {% for s in stocks %}
+            <li class="stock{% if not s.quantity %} is-out{% endif %}" id="stock-{{ s.pk }}" data-radar-item data-name="{{ s.pharmacy.name }}"{% if s.pharmacy.latitude is not None %} data-lat="{{ s.pharmacy.latitude|unlocalize }}" data-lon="{{ s.pharmacy.longitude|unlocalize }}"{% endif %}{% if s.is_stale %} data-stale{% endif %}>
+              <div>
+                <h3>{{ s.pharmacy.name }} <span class="stock__dist" data-distance hidden></span></h3>
+                <p class="stock__city"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>{{ s.pharmacy.city }}</p>
+                <ul class="meta-list">
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>{{ s.pharmacy.address }}</li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:{{ s.pharmacy.phone }}">{{ s.pharmacy.phone }}</a></li>
+                  <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>{{ s.pharmacy.working_hours }}</li>
+                  {% if s.pharmacy.latitude is not None %}
+                    <li><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><a href="https://www.openstreetmap.org/?mlat={{ s.pharmacy.latitude|unlocalize }}&amp;mlon={{ s.pharmacy.longitude|unlocalize }}#map=16/{{ s.pharmacy.latitude|unlocalize }}/{{ s.pharmacy.longitude|unlocalize }}" target="_blank" rel="noopener">Открыть на карте</a></li>
+                  {% endif %}
+                </ul>
+                {% if s.is_stale %}
+                  <p class="fresh fresh--stale">Давно не обновлялось: последний раз {{ s.updated_at|timesince }} назад</p>
+                {% else %}
+                  <p class="fresh">Данные обновлены {{ s.updated_at|timesince }} назад</p>
+                {% endif %}
+              </div>
+
+              <div class="stock__side">
+                <p class="stock__price">{{ s.price }} <small>TJS</small></p>
+                <p class="stock__qty">{% if s.quantity %}В наличии: {{ s.quantity }} шт.{% else %}Нет в наличии{% endif %}</p>
+                {% if s.quantity %}
+                  {% if role == 'customer' %}
+                    <form class="reserve" method="post" action="{% url 'reservations:reserve' s.pk %}" data-loading>
+                      {% csrf_token %}
+                      <label class="sr-only" for="qty-{{ s.pk }}">Количество</label>
+                      <input class="qty" id="qty-{{ s.pk }}" type="number" name="quantity" value="1" min="1" max="{{ s.quantity|reserve_max }}" required>
+                      <button type="submit" class="btn btn--primary btn--sm">Забронировать</button>
+                    </form>
+                  {% elif not user.is_authenticated %}
+                    <a class="btn btn--primary btn--sm" href="{% url 'login' %}">Войти и забронировать</a>
+                  {% elif not role %}
+                    <a class="btn btn--ghost btn--sm" href="{% url 'choose_role' %}">Выбрать роль</a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="note pay-note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Оплата при получении в аптеке. Бронь подтверждает аптека; одновременно можно держать не больше 3 броней.</p>
+      {% else %}
+        <div class="empty">
+          <svg class="ic" aria-hidden="true"><use href="#i-store"/></svg>
+          <h2>Пока нигде нет</h2>
+          <p>Ни одна подтверждённая аптека не добавила это лекарство. Загляните позже или поищите по действующему веществу.</p>
+          <a class="btn btn--ghost" href="{% url 'search' %}?q={{ medicine.active_substance|urlencode }}">Искать по веществу</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="radar-box" aria-labelledby="radar-title">
+      <h2 id="radar-title">Аптеки на радаре</h2>
+      {% include "partials/radar.html" with live=1 size="sm" %}
+      <div class="legend" aria-label="Обозначения на радаре">
+        <span><i class="is-you"></i>Вы</span>
+        <span><i></i>Аптека</span>
+        <span><i class="is-stale"></i>Давно не обновлялось</span>
+      </div>
+      <div class="radar-ctl">
+        <button type="button" class="btn btn--primary btn--sm" data-radar-locate>
+          <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Определить, что рядом
+        </button>
+        <p class="radar-nearest" data-radar-nearest></p>
+        <p class="radar-status" data-radar-status aria-live="polite"></p>
+        <p class="radar-note">Нажмите на метку, чтобы перейти к аптеке в списке. Местоположение остаётся в браузере и никуда не отправляется.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

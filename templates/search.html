@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Поиск лекарств{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section class="hero{% if search_submitted %} hero--compact{% endif %}" data-radar-scope>
+    <div class="hero__text">
+      <h1 class="hero__title">
+        <span class="line"><span style="--i:0">Где в городе есть</span></span>
+        <span class="line"><span style="--i:1">нужное лекарство</span></span>
+      </h1>
+      <p class="hero__lead">Ищите по названию или действующему веществу, сравнивайте цены в аптеках и бронируйте. Оплата — при получении в аптеке.</p>
+
+      {# Параметры GET сохраняются при переходе по страницам результатов #}
+      <form method="get" action="{% url 'search' %}" role="search">
+        <div class="searchbar">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="medicine-search" name="q" value="{{ query }}" maxlength="150" placeholder="Например, парацетамол" aria-label="Название лекарства или действующее вещество" autocomplete="off" list="medicine-suggestions">
+          <datalist id="medicine-suggestions">
+            {% for medicine in search_suggestions %}
+              <option value="{{ medicine.name }}" label="{{ medicine.name }} {{ medicine.dosage }} — {{ medicine.active_substance }}"></option>
+              <option value="{{ medicine.active_substance }}"></option>
+            {% endfor %}
+          </datalist>
+          <button type="submit" class="btn btn--primary">Найти</button>
+        </div>
+        <div class="filters" data-autosubmit>
+          <label>
+            <span>Город</span>
+            <select name="city" class="form-select">
+              <option value="">Все города</option>
+              {% for city in cities %}
+                <option value="{{ city.pk }}"{% if city_id == city.pk|stringformat:"s" %} selected{% endif %}>{{ city.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            <input type="hidden" name="only_available" value="0">
+            <input type="checkbox" name="only_available" value="1"{% if only_available %} checked{% endif %}>
+            <span>Только в наличии</span>
+          </label>
+          <label>
+            <span>Сортировка</span>
+            <select name="sort" class="form-select">
+              <option value="price"{% if sort != "freshness" %} selected{% endif %}>Сначала дешевле</option>
+              <option value="freshness"{% if sort == "freshness" %} selected{% endif %}>Недавно обновлённые</option>
+            </select>
+          </label>
+        </div>
+      </form>
+
+      {% if not search_submitted %}
+        <div class="chips">
+          <span>Частые запросы:</span>
+          <button type="button" class="chip" data-fill="Парацетамол">Парацетамол</button>
+          <button type="button" class="chip" data-fill="Ибупрофен">Ибупрофен</button>
+          <button type="button" class="chip" data-fill="Амоксициллин">Амоксициллин</button>
+        </div>
+      {% endif %}
+
+      {% if not user.is_authenticated %}
+        <p class="guest-note"><a class="link" href="{% url 'login' %}">Войдите</a> или <a class="link" href="{% url 'register' %}">зарегистрируйтесь</a>, чтобы бронировать лекарства.</p>
+      {% endif %}
+    </div>
+
+    {# Радар показываем на стартовой странице. Настоящие метки — если view передал radar_points, иначе декоративные #}
+    {% if not search_submitted %}
+    <div class="hero__radar">
+      {% if radar_points is not None %}
+        {% include "partials/radar.html" with live=1 %}
+        {{ radar_points|json_script:"radar-data" }}
+        <div class="legend" aria-label="Обозначения на радаре">
+          <span><i class="is-you"></i>Вы</span>
+          <span><i></i>Аптека</span>
+          <span><i class="is-stale"></i>Давно не обновлялось</span>
+        </div>
+        <div class="radar-ctl">
+          <button type="button" class="btn btn--ghost btn--sm" data-radar-locate>
+            <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Показать аптеки рядом
+          </button>
+          <p class="radar-nearest" data-radar-nearest></p>
+          <p class="radar-status" data-radar-status aria-live="polite"></p>
+          <p class="radar-note">Ваше местоположение остаётся в браузере и никуда не отправляется.</p>
+        </div>
+      {% else %}
+        {% include "partials/radar.html" %}
+        <div class="legend" aria-label="Обозначения на радаре">
+          <span><i></i>Есть в аптеке</span>
+          <span><i class="is-stale"></i>Давно не обновлялось</span>
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% if search_submitted %}
+  <section class="results" aria-live="polite">
+    {% if page_obj.paginator.count %}
+      <p class="results__count">Найдено: {{ page_obj.paginator.count }}</p>
+      <ul class="mlist">
+        {% for m in medicines %}
+          <li class="mcard">
+            <div class="mcard__img">
+              {% if m.image %}<img src="{{ m.image.url }}" alt="" loading="lazy">{% else %}<svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>{% endif %}
+            </div>
+            <div>
+              <h3><a href="{% url 'medicine_detail' m.pk %}">{{ m.name }} {{ m.dosage }}</a></h3>
+              <p class="mcard__sub">{{ m.active_substance }}, {{ m.get_form_display|lower }}</p>
+              <p class="mcard__tags">
+                {% if m.needs_prescription %}<span class="badge badge--rx">По рецепту</span>{% endif %}
+                {% if m.freshest_update|is_stale %}
+                  <span class="badge badge--wait"><span class="dot"></span>Давно не обновлялось</span>
+                {% else %}
+                  <span>Обновлено {{ m.freshest_update|timesince }} назад</span>
+                {% endif %}
+              </p>
+            </div>
+            <div class="mcard__price">
+              <span>от</span>
+              <strong>{{ m.min_price }} TJS</strong>
+              <span>{{ m.pharmacy_count }} {{ m.pharmacy_count|ru_plural:"аптека,аптеки,аптек" }}</span>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+      {% include "partials/pagination.html" %}
+    {% else %}
+      <div class="empty">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <h2>Ничего не найдено</h2>
+        <p>Проверьте написание, попробуйте действующее вещество или выберите другой город.</p>
+        <a class="btn btn--ghost" href="{% url 'search' %}">Сбросить поиск</a>
+      </div>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="flow" data-reveal>
+    <h2>Как это работает</h2>
+    <ol class="flow__list">
+      <li style="--i:0">
+        <span class="flow__node">1</span>
+        <h3>Найдите</h3>
+        <p>Введите название или действующее вещество и выберите город.</p>
+      </li>
+      <li style="--i:1">
+        <span class="flow__node">2</span>
+        <h3>Сравните</h3>
+        <p>У каждой аптеки видны цена, остаток и дата обновления данных.</p>
+      </li>
+      <li style="--i:2">
+        <span class="flow__node">3</span>
+        <h3>Забронируйте</h3>
+        <p>Аптека подтвердит бронь. Заберите лекарство и оплатите на месте.</p>
+      </li>
+    </ol>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

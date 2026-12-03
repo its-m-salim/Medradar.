@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{% if stock %}Изменить остаток{% else %}Добавить лекарство{% endif %}{% endblock %}
+
+{% block content %}
+<div class="narrow">
+  <header class="page-head">
+    <h1>{% if stock %}Изменить остаток{% else %}Добавить лекарство в аптеку{% endif %}</h1>
+    <p>{% if stock %}Поменяйте цену или количество. Старые брони сохранят прежнюю цену.{% else %}Сначала найдите лекарство в справочнике, потом укажите цену и количество.{% endif %}</p>
+  </header>
+
+  {% if not stock %}
+    {# Шаг 1: поиск в справочнике #}
+    <form method="post" role="search" class="stock-search">
+      {% csrf_token %}
+      <div class="searchbar">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" name="q" value="{{ query|default:'' }}" maxlength="150" placeholder="Название или действующее вещество" aria-label="Найти лекарство в справочнике" autocomplete="off">
+        <input type="hidden" name="action" value="search">
+        <button type="submit" class="btn btn--primary">Найти</button>
+      </div>
+    </form>
+
+    {% if query %}
+      {% if medicines %}
+        <ul class="rlist" style="margin:20px 0 28px">
+          {% for m in medicines|slice:":20" %}
+            <li class="pick{% if selected_medicine.pk == m.pk %} is-selected{% endif %}">
+              <div><strong>{{ m.name }} {{ m.dosage }}</strong><small>{{ m.get_form_display }}, {{ m.active_substance }}</small></div>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="select">
+                <input type="hidden" name="q" value="{{ query }}">
+                <input type="hidden" name="medicine_id" value="{{ m.pk }}">
+                <button type="submit" class="btn btn--ghost btn--sm">Выбрать</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty" style="margin:20px 0 28px">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <h2>В справочнике такого нет</h2>
+          <p>Лекарства добавляет менеджер каталога. Попросите его добавить нужную позицию, потом она появится здесь.</p>
+        </div>
+      {% endif %}
+    {% elif not selected_medicine %}
+      <p class="hint" style="margin-top:16px">Введите название или действующее вещество, например «парацетамол».</p>
+    {% endif %}
+  {% endif %}
+
+  {# Шаг 2: цена и количество #}
+  {% if selected_medicine and existing_stock %}
+    <div class="empty">
+      <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+      <h2>Это лекарство уже есть в наличии вашей аптеки</h2>
+      <p>{{ selected_medicine.name }} {{ selected_medicine.dosage }}. Его можно только изменить.</p>
+      <a class="btn btn--primary" href="{% url 'pharmacies:edit_stock' existing_stock.pk %}">Изменить остаток</a>
+    </div>
+  {% elif selected_medicine %}
+    <form method="post" novalidate data-loading class="panel">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      <input type="hidden" name="q" value="{{ query }}">
+
+      {% if form.non_field_errors %}
+        <div class="form-error" role="alert">
+          <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        </div>
+      {% endif %}
+
+      <div class="selected">
+        <div class="thumb">
+          {% if selected_medicine.image %}<img src="{{ selected_medicine.image.url }}" alt="">{% else %}<svg class="ic" aria-hidden="true"><use href="#i-pill"/></svg>{% endif %}
+        </div>
+        <div>
+          <strong>{{ selected_medicine.name }} {{ selected_medicine.dosage }}</strong>
+          <small>{{ selected_medicine.get_form_display }}, {{ selected_medicine.active_substance }}</small>
+        </div>
+      </div>
+
+      {# В режиме добавления лекарство передаётся скрытым полем #}
+      {% if form.medicine %}
+        {{ form.medicine }}
+        {% for error in form.medicine.errors %}<p class="field__error" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><span>{{ error }}</span></p>{% endfor %}
+      {% endif %}
+
+      {% include "partials/field.html" with field=form.price %}
+      {% include "partials/field.html" with field=form.quantity %}
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">{% if stock %}Сохранить{% else %}Добавить{% endif %}</button>
+        <a class="btn btn--ghost" href="{% url 'pharmacies:stock_list' %}">Отмена</a>
+      </div>
+    </form>
+  {% endif %}
+
+  {% if not selected_medicine %}
+    <p style="margin-top:24px"><a class="link" href="{% url 'pharmacies:stock_list' %}">← К остаткам</a></p>
+  {% endif %}
+</div>
+{% endblock %}
